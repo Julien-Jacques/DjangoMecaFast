@@ -1,0 +1,53 @@
+﻿<div class="card">
+  <h4>Ordre de travail #{{ wo.id }}  {{ wo.vehicle }}</h4>
+  <p>Progression globale : {{ wo.progress }}%</p>
+
+  <ul class="tasks">
+    {% for t in wo.tasks.all %}
+      <li class="task
+          {% if t.status == 'DONE' %} done
+          {% elif t.status == 'RUNNING' %} running
+          {% elif t.status == 'PENDING' and not t.can_start %} blocked
+          {% endif %}">
+        <div class="row">
+          <div class="main">
+            <strong>{{ t.task_type.name }}</strong>
+            <div class="muted">
+              Statut :
+              {% if t.status == 'PENDING' %}
+                En attente
+              {% elif t.status == 'RUNNING' %}
+                En cours <span class="pct">{{ t.progress }}%</span>
+              {% else %}
+                Terminée
+              {% endif %}
+            </div>
+            <div class="muted">
+              Début :
+              {% if t.started_at %}{{ t.started_at|date:"d/m/Y H:i" }}{% else %}{% endif %}
+              &nbsp;|&nbsp;
+              Fin :
+              {% if t.finished_at %}{{ t.finished_at|date:"d/m/Y H:i" }}{% else %}{% endif %}
+            </div>
+            {% if t.status == 'PENDING' and not t.can_start and t.blocked_reasons %}
+              <div class="muted">En attente de : {{ t.blocked_reasons|join:", " }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+
+  <style>
+    .tasks{list-style:none; padding:0; margin:0}
+    .task{background:#141a36; border:1px solid #212a53; border-radius:10px; padding:.6rem .8rem; margin:.5rem 0}
+    .task.blocked{opacity:.6; filter:grayscale(100%)}
+    .task.done{background:rgba(34,197,94,.15); border-color:#22c55e}        /* vert */
+    .task.running{background:rgba(245,158,11,.12); border-color:#f59e0b}     /* orange */
+    .row{display:flex; justify-content:space-between; gap:.8rem; align-items:center; flex-wrap:wrap}
+    .pct{font-weight:700; font-size:1.25rem; color:#f59e0b}                  /* pourcent en gras/orange */
+  </style>
+
+  <div class="muted">Dernière mise à jour : {{ now }}</div>
+</div>
+

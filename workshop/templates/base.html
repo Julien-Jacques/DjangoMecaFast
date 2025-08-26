@@ -1,0 +1,54 @@
+﻿<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}MecaFast{% endblock %}</title>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <link rel="alternate" type="application/rss+xml" title="Flux RSS MecaFast" href="{% url 'workorder_feed_rss' %}">
+  <link rel="alternate" type="application/atom+xml" title="Flux Atom MecaFast" href="{% url 'workorder_feed_atom' %}">
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; margin:0; background:#0b1020; color:#e9ecf1}
+    header{padding:1rem 1.2rem; background:#121832; display:flex; align-items:center; justify-content:space-between}
+    a{color:#9dd1ff}
+    .container{max-width:1100px; margin:1.2rem auto; padding:0 1rem}
+    .card{background:#141a36; border:1px solid #212a53; border-radius:14px; padding:1rem; margin-bottom:1rem}
+    .grid{display:grid; gap:1rem}
+    .btn{background:#1e2a60; border:1px solid #2a3a7a; padding:.5rem .8rem; border-radius:10px; color:#e9ecf1; text-decoration:none}
+    .muted{opacity:.85}
+    .progress{height:8px; background:#1a2147; border-radius:6px; overflow:hidden; margin:.4rem 0}
+    .progress>span{display:block; height:100%; background:#3b82f6}
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>MecaFast</strong></div>
+    <nav style="display:flex; gap:.5rem; align-items:center">
+      <a class="btn" href="{% url 'client_dashboard' %}">Espace client</a>
+{% if True %}<a class="btn" href="{% url 'mechanic_board' %}">Espace mécanicien</a>{% endif %}
+{% if request.user.is_authenticated %}
+        <span class="muted">
+          Connecté: <strong>{{ request.user.username }}</strong>
+           rôle: {% if True %}Mécano{% else %}Client{% endif %}
+        </span>
+        <form method="post" action="{% url 'logout' %}" style="display:inline">
+          {% csrf_token %}
+          <button class="btn" type="submit">Se déconnecter</button>
+        </form>
+      {% else %}
+        <a class="btn" href="{% url 'login' %}">Se connecter</a>
+      {% endif %}
+    </nav>
+  </header>
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>
+
+
+
+
+
+
+

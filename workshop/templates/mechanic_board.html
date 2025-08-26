@@ -1,0 +1,76 @@
+﻿{% extends 'base.html' %}
+{% block title %}Espace mécanicien – MecaFast{% endblock %}
+{% block content %}
+<h1>Tâches par véhicule</h1>
+
+{% regroup tasks by workorder.vehicle as vehicles %}
+{% if vehicles %}
+  {% for group in vehicles %}
+    <div class="card">
+      <h3>{{ group.grouper }}</h3>
+
+      <ul class="tasks">
+        {% for t in group.list %}
+          <li id="task-{{ t.id }}"
+              class="task{% if t.status == 'DONE' %} done{% elif t.status == 'RUNNING' %} running{% elif t.status == 'PENDING' and not t.can_start %} blocked{% endif %}">
+            <div class="row">
+              <div class="main">
+                <strong>{{ t.task_type.name }}</strong>
+                <div class="muted">
+                  Statut :
+                  {% if t.status == 'PENDING' %}En attente{% elif t.status == 'RUNNING' %}En cours{% else %}Terminée{% endif %}
+                  {% if t.status == 'RUNNING' %}  <span class="percent">{{ t.progress }}%</span>{% endif %}
+                </div>
+
+                {# Alerte spécifique : pneus ne peut pas être terminé si disques est EN COURS #}
+                {% if t.task_type.name == 'Changement pneus' and t.status != 'DONE' %}
+                  {% for other in t.workorder.tasks.all %}
+                    {% if other.task_type.name == 'Changement disques' and other.status == 'RUNNING' %}
+                      <div class="warn">⚠️ Impossible de terminer <em>Changement pneus</em> tant que
+                        <em>Changement disques</em> est <strong>EN COURS</strong>.</div>
+                    {% endif %}
+                  {% endfor %}
+                {% endif %}
+              </div>
+
+              <div class="actions">
+                <form hx-post="{% url 'start_task' t.id %}" hx-target="closest li" hx-swap="outerHTML">
+                  {% csrf_token %}
+                  <button class="btn" type="submit" {% if t.status != 'PENDING' or not t.can_start %}disabled{% endif %}>Commencer</button>
+                </form>
+
+                <form hx-post="{% url 'update_task_progress' t.id %}" hx-target="closest li" hx-swap="outerHTML">
+                  {% csrf_token %}
+                  <input type="number" name="progress" min="0" max="100" value="{{ t.progress }}" />
+                  <button class="btn" type="submit">Mettre à jour</button>
+                </form>
+
+                {# Bouton "Terminer" : envoie progress=100 #}
+                <form hx-post="{% url 'update_task_progress' t.id %}" hx-target="closest li" hx-swap="outerHTML">
+                  {% csrf_token %}
+                  <input type="hidden" name="progress" value="100" />
+                  <button class="btn" type="submit" {% if t.status == 'DONE' %}disabled{% endif %}>Terminer</button>
+                </form>
+              </div>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endfor %}
+{% else %}
+  <p class="muted">Aucune tâche pour le moment.</p>
+{% endif %}
+
+<style>
+  .tasks{list-style:none;padding:0;margin:0}
+  .task{background:#141a36;border:1px solid #212a53;border-radius:10px;padding:.6rem .8rem;margin:.5rem 0}
+  .task.done{background:rgba(16,128,16,.15);border-color:#2a7a2a}
+  .task.running{background:rgba(255,153,0,.10);border-color:#cc8400}
+  .task.blocked{opacity:.6;filter:grayscale(100%)}
+  .row{display:flex;justify-content:space-between;gap:.8rem;align-items:center;flex-wrap:wrap}
+  .actions{display:flex;gap:.4rem;align-items:center}
+  .percent{font-weight:700}
+  .warn{margin-top:.25rem; font-size:.95rem; color:#ffb84d}
+</style>
+{% endblock %}

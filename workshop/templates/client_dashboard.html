@@ -1,0 +1,35 @@
+﻿{% extends 'base.html' %}
+{% block title %}Espace client – MecaFast{% endblock %}
+{% block content %}
+<h1>Mes véhicules & ordres de travail</h1>
+<p><a class="btn" href="{% url 'vehicle_add' %}">+ Ajouter une voiture</a></p>
+
+<div class="grid">
+  {% for v in vehicles %}
+    <div class="card" id="vehicle-{{ v.id }}">
+      <h3>{{ v }}</h3>
+      <div class="muted">Progression du véhicule : {{ v.progress }}%</div>
+      <div class="progress"><span style="width: {{ v.progress }}%"></span></div>
+
+      {% for wo in v.workorders.all %}
+        <div class="card" id="wo-{{ wo.id }}"
+             hx-get="{% url 'workorder_detail' wo.id %}"
+             hx-trigger="load, every 5s"
+             hx-target="#wo-{{ wo.id }}"
+             hx-swap="outerHTML">
+          Chargement...
+        </div>
+      {% empty %}
+        <p class="muted">Aucun ordre de travail pour ce véhicule.</p>
+      {% endfor %}
+    </div>
+  {% empty %}
+    <p>Aucun véhicule.</p>
+  {% endfor %}
+</div>
+{% endblock %}
+
+
+
+
+

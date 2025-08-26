@@ -1,0 +1,37 @@
+﻿{% extends "base.html" %}
+{% block title %}Ajouter une voiture  MecaFast{% endblock %}
+{% block content %}
+<h1>Ajouter une voiture</h1>
+<form method="post">
+  {% csrf_token %}
+  <div class="card" style="max-width:720px">
+    {{ form.non_field_errors }}
+
+    <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem">
+      <label>Marque<br>{{ form.make }}</label>
+      <label>Modèle<br>{{ form.model }}</label>
+      <label>Immatriculation<br>{{ form.plate }}</label>
+    </div>
+
+    <div style="margin-top:1rem">
+      <h3 style="margin:.2rem 0">Tâches initiales</h3>
+      <div class="muted" style="margin-bottom:.5rem">Coche les tâches à créer sur un nouvel ordre de travail.</div>
+      {{ form.tasks }}
+    </div>
+
+    <div style="margin-top:1rem">
+      <h3 style="margin:.2rem 0">Description de l'ordre de travail</h3>
+      {{ form.description }}
+    </div>
+
+    <div style="margin-top:1rem">
+      <button class="btn" type="submit">Enregistrer</button>
+      <a class="btn" href="{% url 'client_dashboard' %}">Annuler</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+
+
+

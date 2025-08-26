@@ -1,0 +1,50 @@
+﻿{# Panneau WO complet, avec boutons et tâches #}
+<div class="card" id="wo-{{ wo.id }}">
+  <h3 style="margin:.2rem 0">WO #{{ wo.id }}{% if wo.description %} — {{ wo.description }}{% endif %}</h3>
+  <div class="muted">Progression de l'ordre : {{ wo.progress }}%</div>
+  <div class="progress" aria-label="progression workorder"><span style="width: {{ wo.progress }}%"></span></div>
+
+  <ul style="margin-top:.5rem">
+    {% for t in wo.tasks.all %}
+      {% with reasons=t.blocked_reasons %}
+      {% with is_blocked= (not t.can_start_now and t.status == "PENDING" %}
+      <li class="card{% if is_blocked %} blocked{% endif %}" id="task-{{ t.id }}">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap">
+          <div>
+            <strong>{{ t.task_type.name }}</strong>
+            <div class="muted">Statut : {{ t.get_status_display }}  {{ t.progress }}%</div>
+            {% if is_blocked and reasons %}
+              <div class="muted">En attente de : {{ reasons|join:", " }}</div>
+            {% endif %}
+          </div>
+          <div style="min-width:220px" class="progress"><span style="width: {{ t.progress }}%"></span></div>
+          <div style="display:flex; gap:.5rem">
+            <form hx-post="{% url 'start_task' t.id %}" hx-target="#wo-{{ wo.id }}" hx-swap="outerHTML">
+              {% csrf_token %}
+              <button class="btn" type="submit" {% if is_blocked %}disabled{% endif %}>Démarrer</button>
+            </form>
+            <form hx-post="{% url 'update_task_progress' t.id %}" hx-target="#wo-{{ wo.id }}" hx-swap="outerHTML">
+              {% csrf_token %}
+              <input type="number" name="progress" min="0" max="100" value="{{ t.progress }}" {% if is_blocked %}disabled{% endif %}/>
+              <button class="btn" type="submit" {% if is_blocked %}disabled{% endif %}>Mettre à jour</button>
+            </form>
+          </div>
+        </div>
+      </li>
+      {% endwith %}
+      {% endwith %}
+    {% empty %}
+      <li class="muted">Aucune tâche pour cet ordre.</li>
+    {% endfor %}
+  </ul>
+</div>
+
+{# ---- Mise à jour OOB du header de progression véhicule ---- #}
+<div id="veh-{{ wo.vehicle.id }}-progress" hx-swap-oob="true">
+  <div class="muted">Progression du véhicule : {{ wo.vehicle.progress }}%</div>
+  <div class="progress"><span style="width: {{ wo.vehicle.progress }}%"></span></div>
+</div>
+
+
+
+

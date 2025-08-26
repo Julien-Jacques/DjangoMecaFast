@@ -1,0 +1,52 @@
+﻿{% extends 'base.html' %}
+{% block title %}Espace mécanicien  MecaFast{% endblock %}
+{% block content %}
+<h1>Tâches par véhicule</h1>
+
+<div class="grid">
+  {% for t in tasks %}
+    <div class="card" id="task-{{ t.id }}">
+      <div><strong>{{ t.task_type.name }}</strong> – {{ t.workorder.vehicle }} (WO #{{ t.workorder.id }})</div>
+      <div class="muted">Statut :
+        {% if t.status == 'PENDING' %}En attente{% elif t.status == 'RUNNING' %}En cours{% else %}Terminée{% endif %}
+        {% if t.status != 'DONE' %}  {{ t.progress }}%{% endif %}
+      </div>
+
+      {# Message spécial: on ne peut PAS finir les pneus tant que les disques sont EN COURS #}
+      {% if t.task_type.name == 'Changement pneus' %}
+        {% for o in t.workorder.tasks.all %}
+          {% if o.task_type.name == 'Changement disques' and o.status == 'RUNNING' %}
+            <div style="margin-top:.4rem;font-weight:700;color:#f59e0b">
+               Le changement de disques doit être <u>terminé</u> avant de pouvoir finir les pneus.
+            </div>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+
+      <div style="display:flex; gap:.5rem; margin-top:.6rem; flex-wrap:wrap">
+        <form hx-post="{% url 'start_task' t.id %}" hx-swap="none"
+              hx-on::after-request="if(event.detail.xhr.status<400){window.location.reload()}else{try{alert(JSON.parse(event.detail.xhr.responseText).error)}catch(e){alert('Erreur')}};">
+          {% csrf_token %}
+          <button class="btn" type="submit"
+                  {% if t.status != 'PENDING' %}disabled{% endif %}>Commencer</button>
+        </form>
+
+        <form hx-post="{% url 'update_task_progress' t.id %}" hx-swap="none"
+              hx-on::after-request="if(event.detail.xhr.status<400){window.location.reload()}else{try{alert(JSON.parse(event.detail.xhr.responseText).error)}catch(e){alert('Erreur')}};">
+          {% csrf_token %}
+          <input type="number" name="progress" min="0" max="100" value="{{ t.progress }}" style="width:5rem" />
+          <button class="btn" type="submit" {% if t.status == 'DONE' %}disabled{% endif %}>Mettre à jour</button>
+        </form>
+
+        <form hx-post="{% url 'finish_task' t.id %}" hx-swap="none"
+              hx-on::after-request="if(event.detail.xhr.status<400){window.location.reload()}else{try{alert(JSON.parse(event.detail.xhr.responseText).error)}catch(e){alert('Erreur')}};">
+          {% csrf_token %}
+          <button class="btn" type="submit" {% if t.status == 'DONE' %}disabled{% endif %}>Terminer</button>
+        </form>
+      </div>
+    </div>
+  {% empty %}
+    <p class="muted">Aucune tâche pour le moment.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+﻿{% extends 'base.html' %}
+{% block title %}Espace mécanicien – MecaFast{% endblock %}
+{% block content %}
+<h1>Tâches par véhicule</h1>
+
+{% regroup tasks by workorder.vehicle as vehicles %}
+{% if vehicles %}
+  {% for group in vehicles %}
+    <div class="card">
+      <h3>{{ group.grouper }}</h3>
+      <div class="muted">Progression globale véhicule : {{ group.grouper.progress }}%</div>
+
+      <ul class="tasks">
+        {% for t in group.list %}
+          <li class="task{% if t.status == 'DONE' %} done{% elif t.status == 'PENDING' and not t.can_start %} blocked{% endif %}">
+            <div class="row">
+              <div class="main">
+                <strong>{{ t.task_type.name }}</strong>
+                <div class="muted">
+                  Statut :
+                  {% if t.status == 'PENDING' %}En attente{% elif t.status == 'RUNNING' %}En cours{% else %}Terminée{% endif %}
+                </div>
+                {% if t.status == 'PENDING' and not t.can_start and t.blocked_reasons %}
+                  <div class="muted">En attente de : {{ t.blocked_reasons|join:", " }}</div>
+                {% endif %}
+              </div>
+              <div class="actions">
+                <form hx-post="{% url 'start_task' t.id %}" hx-swap="none" hx-on::after-request="window.location.reload()">
+                  {% csrf_token %}
+                  <button class="btn" type="submit" {% if not t.can_start or t.status != 'PENDING' %}disabled title="Bloqué"{% endif %}>Commencer</button>
+                </form>
+                <form hx-post="{% url 'finish_task' t.id %}" hx-swap="none" hx-on::after-request="window.location.reload()">
+                  {% csrf_token %}
+                  <button class="btn" type="submit" {% if t.status == 'DONE' %}disabled{% endif %}>Terminer</button>
+                </form>
+              </div>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endfor %}
+{% else %}
+  <p class="muted">Aucun ordre de travail.</p>
+{% endif %}
+
+<style>
+  .tasks{list-style:none; padding:0; margin:0}
+  .task{background:#2c3e8f; border:1px solid #212a53; border-radius:10px; padding:.6rem .8rem; margin:.5rem 0}
+  .task.blocked{opacity:.6; filter:grayscale(100%)}
+  .task.done{background:rgba(16,128,16,.15); border-color:#2a7a2a}
+  .row{display:flex; justify-content:space-between; gap:.8rem; align-items:center; flex-wrap:wrap}
+  .actions{display:flex; gap:.4rem; align-items:center}
+</style>
+{% endblock %}
